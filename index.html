@@ -7,31 +7,53 @@
 <body style="font-family: Arial; padding: 30px;">
     <h2>Send Data to Mac Local Server</h2>
 
-    <input id="message" type="text" placeholder="Enter message" 
+    <input id="message" type="text" placeholder="Enter message"
            style="padding: 10px; width: 300px;">
 
-    <button onclick="sendData()" 
+    <button onclick="sendData()"
             style="padding: 10px 20px; margin-left: 10px;">
         Send
     </button>
 
-    <p id="status"></p>
+    <h3>Status:</h3>
+    <p id="connection" style="color: orange;">Not connected</p>
+
+    <h3>Response From Mac:</h3>
+    <pre id="response"
+         style="background:#f2f2f2; padding:15px; border-radius:10px; width:400px; min-height:60px;">
+    None
+    </pre>
 
     <script>
+        const serverURL = "http://localhost:8080";
+
+        // Ping the Mac server every 2 seconds to update connection status
+        setInterval(() => {
+            fetch(serverURL, { method: "OPTIONS" })
+                .then(() => {
+                    document.getElementById("connection").innerText = "🟢 Connected";
+                    document.getElementById("connection").style.color = "green";
+                })
+                .catch(() => {
+                    document.getElementById("connection").innerText = "🔴 Not Connected";
+                    document.getElementById("connection").style.color = "red";
+                });
+        }, 2000);
+
         function sendData() {
             const msg = document.getElementById("message").value;
 
-            fetch("http://localhost:8080", {
+            fetch(serverURL, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ message: msg })
+                body: JSON.stringify({ message: msg, sentAt: new Date().toISOString() })
             })
             .then(res => res.text())
             .then(text => {
-                document.getElementById("status").innerText = "Success: " + text;
+                document.getElementById("response").innerText = text;
             })
             .catch(err => {
-                document.getElementById("status").innerText = "Error: " + err;
+                document.getElementById("response").innerText = "Error: " + err;
             });
         }
     </script>
