@@ -20,9 +20,40 @@
 
     <h3>Response From Mac:</h3>
     <pre id="response"
-         style="background:#f2f2f2; padding:15px; border-radius:10px; width:400px; min-height:60px;">
+         style="background:#f2f2f2; padding:15px; border-radius:10px; width:450px; min-height:60px;">
     None
     </pre>
+
+
+    <hr style="margin:40px 0;">
+
+
+    <!-- ===================================================== -->
+    <!--              API FETCH + SEND TO LOCAL SERVER        -->
+    <!-- ===================================================== -->
+
+    <h2>Fetch From API & Forward to Mac Server</h2>
+
+    <input id="apiUrl" type="text" placeholder="Enter API URL"
+           style="padding: 10px; width: 450px; margin-bottom:10px;"><br>
+
+    <input id="bearerToken" type="text" placeholder="Bearer Token (optional)"
+           style="padding: 10px; width: 450px; margin-bottom:10px;"><br>
+
+    <textarea id="apiBody" placeholder='Enter Body JSON (optional) e.g., {"id":1}'
+              style="padding: 10px; width: 450px; height:100px;"></textarea><br>
+
+    <button onclick="fetchAPIAndSend()"
+            style="padding: 10px 20px; margin-top: 10px;">
+        Fetch API → Send to Mac
+    </button>
+
+    <h3>API Response:</h3>
+    <pre id="apiResponse"
+         style="background:#e8f3ff; padding:15px; border-radius:10px; width:450px; min-height:80px;">
+    Waiting for API request...
+    </pre>
+
 
     <script>
         const serverURL = "http://localhost:8080";
@@ -40,6 +71,9 @@
                 });
         }, 2000);
 
+        // ----------------------------------------------
+        // SEND data manually typed to local Mac server
+        // ----------------------------------------------
         function sendData() {
             const msg = document.getElementById("message").value;
 
@@ -55,6 +89,61 @@
             .catch(err => {
                 document.getElementById("response").innerText = "Error: " + err;
             });
+        }
+
+
+
+        // ----------------------------------------------
+        // FETCH FROM API → THEN SEND API RESPONSE TO MAC
+        // ----------------------------------------------
+        async function fetchAPIAndSend() {
+            const url = document.getElementById("apiUrl").value.trim();
+            const token = document.getElementById("bearerToken").value.trim();
+            const bodyText = document.getElementById("apiBody").value.trim();
+
+            if (!url) {
+                alert("Please enter the API URL.");
+                return;
+            }
+
+            let headers = { "Content-Type": "application/json" };
+            if (token.length > 0) {
+                headers["Authorization"] = "Bearer " + token;
+            }
+
+            let apiOptions = { method: "POST", headers };
+
+            // If body is present, parse JSON
+            if (bodyText.length > 0) {
+                try {
+                    apiOptions.body = JSON.stringify(JSON.parse(bodyText));
+                } catch (e) {
+                    alert("Invalid JSON in Body Params.");
+                    return;
+                }
+            }
+
+            try {
+                // First Fetch the API
+                const apiResponse = await fetch(url, apiOptions);
+                const apiData = await apiResponse.json();
+
+                document.getElementById("apiResponse").innerText =
+                    JSON.stringify(apiData, null, 2);
+
+                // Then Send the API response to local Mac server
+                await fetch(serverURL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        apiResponse: apiData,
+                        sentAt: new Date().toISOString()
+                    })
+                });
+
+            } catch (err) {
+                document.getElementById("apiResponse").innerText = "Error: " + err;
+            }
         }
     </script>
 
